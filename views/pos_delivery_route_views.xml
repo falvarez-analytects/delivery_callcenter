@@ -1,17 +1,14 @@
-    <?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
     <!-- ═══════════════════════════════════════════════════════════════════
          VISTA KANBAN - PANEL DEL DESPACHADOR
-         Agrupado por estado, muestra ruta, repartidor, nº de pedidos,
-         total y botones rápidos de cambio de estado.
     ═══════════════════════════════════════════════════════════════════ -->
     <record id="view_pos_delivery_route_kanban" model="ir.ui.view">
         <field name="name">pos.delivery.route.kanban</field>
         <field name="model">pos.delivery.route</field>
         <field name="arch" type="xml">
-            <kanban class="o_delivery_route_kanban" default_group_by="state"
-                    quick_create="false" records_draggable="false">
+            <kanban class="o_delivery_route_kanban" default_group_by="state" quick_create="false" records_draggable="false">
                 <field name="state"/>
                 <field name="priority"/>
                 <field name="order_count"/>
@@ -49,8 +46,7 @@
                                     <i class="fa fa-dollar me-2" title="Total"/>
                                     <field name="total_amount" widget="monetary"/>
                                 </div>
-                                <div t-if="record.state.raw_value == 'draft'"
-                                     class="d-flex align-items-center mb-1">
+                                <div t-if="record.state.raw_value == 'draft'" class="d-flex align-items-center mb-1">
                                     <i class="fa fa-clock-o me-2" title="Tiempo de batch"/>
                                     <span>
                                         <field name="elapsed_minutes" widget="float_time"/> min transcurridos
@@ -66,18 +62,9 @@
                             </div>
 
                             <div class="o_kanban_card_footer d-flex justify-content-end gap-2 mt-2">
-                                <button name="action_mark_ready" type="object"
-                                        string="Marcar Listo"
-                                        class="btn btn-sm btn-secondary"
-                                        invisible="state != 'draft'"/>
-                                <button name="action_dispatch" type="object"
-                                        string="Despachar"
-                                        class="btn btn-sm btn-primary"
-                                        invisible="state not in ('draft', 'ready')"/>
-                                <button name="action_complete" type="object"
-                                        string="Entregado"
-                                        class="btn btn-sm btn-success"
-                                        invisible="state != 'en_ruta'"/>
+                                <button name="action_mark_ready" type="object" string="Marcar Listo" class="btn btn-sm btn-secondary" invisible="state != 'draft'"/>
+                                <button name="action_dispatch" type="object" string="Despachar" class="btn btn-sm btn-primary" invisible="state not in ('draft', 'ready')"/>
+                                <button name="action_complete" type="object" string="Entregado" class="btn btn-sm btn-success" invisible="state != 'en_ruta'"/>
                             </div>
                         </div>
                     </t>
@@ -94,11 +81,7 @@
         <field name="name">pos.delivery.route.list</field>
         <field name="model">pos.delivery.route</field>
         <field name="arch" type="xml">
-            <list string="Rutas de Delivery"
-                  decoration-info="state == 'en_ruta'"
-                  decoration-success="state == 'completado'"
-                  decoration-muted="state == 'cancel'"
-                  decoration-bf="priority == '1'">
+            <list string="Rutas de Delivery" decoration-info="state == 'en_ruta'" decoration-success="state == 'completado'" decoration-muted="state == 'cancel'" decoration-bf="priority == '1'">
                 <field name="name"/>
                 <field name="pos_config_id"/>
                 <field name="driver_id"/>
@@ -110,17 +93,10 @@
                 <field name="date_dispatched" optional="show"/>
                 <field name="date_completed" optional="hide"/>
                 <field name="priority" widget="priority"/>
-                <field name="state" widget="badge"
-                       decoration-success="state == 'completado'"
-                       decoration-info="state == 'en_ruta'"
-                       decoration-warning="state in ('draft', 'ready')"
-                       decoration-danger="state == 'cancel'"/>
-                <button name="action_mark_ready" type="object" string="Listo"
-                        icon="fa-check" invisible="state != 'draft'"/>
-                <button name="action_dispatch" type="object" string="Despachar"
-                        icon="fa-truck" invisible="state not in ('draft', 'ready')"/>
-                <button name="action_complete" type="object" string="Completar"
-                        icon="fa-flag-checkered" invisible="state != 'en_ruta'"/>
+                <field name="state" widget="badge" decoration-success="state == 'completado'" decoration-info="state == 'en_ruta'" decoration-warning="state in ('draft', 'ready')" decoration-danger="state == 'cancel'"/>
+                <button name="action_mark_ready" type="object" string="Listo" icon="fa-check" invisible="state != 'draft'"/>
+                <button name="action_dispatch" type="object" string="Despachar" icon="fa-truck" invisible="state not in ('draft', 'ready')"/>
+                <button name="action_complete" type="object" string="Completar" icon="fa-flag-checkered" invisible="state != 'en_ruta'"/>
             </list>
         </field>
     </record>
@@ -135,35 +111,18 @@
         <field name="arch" type="xml">
             <form string="Ruta de Delivery">
                 <header>
-                    <button name="action_mark_ready" type="object"
-                            string="Marcar Listo para Despacho"
-                            class="btn-primary"
-                            invisible="state != 'draft'"/>
-                    <button name="action_dispatch" type="object"
-                            string="Despachar (En Ruta)"
-                            class="btn-primary"
-                            invisible="state not in ('draft', 'ready')"/>
-                    <button name="action_complete" type="object"
-                            string="Marcar como Entregado"
-                            class="btn-primary"
-                            invisible="state != 'en_ruta'"
-                            confirm="¿Confirma que todos los pedidos de esta ruta fueron entregados?"/>
-                    <button name="action_cancel" type="object"
-                            string="Cancelar Ruta"
-                            invisible="state in ('completado', 'cancel')"
-                            confirm="¿Está seguro? Los pedidos volverán a estado Confirmado para reasignación."/>
-                    <field name="state" widget="statusbar"
-                           statusbar_visible="draft,ready,en_ruta,completado"/>
+                    <button name="action_mark_ready" type="object" string="Marcar Listo para Despacho" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_dispatch" type="object" string="Despachar (En Ruta)" class="btn-primary" invisible="state not in ('draft', 'ready')"/>
+                    <button name="action_complete" type="object" string="Marcar como Entregado" class="btn-primary" invisible="state != 'en_ruta'" confirm="¿Confirma que todos los pedidos de esta ruta fueron entregados?"/>
+                    <button name="action_cancel" type="object" string="Cancelar Ruta" invisible="state in ('completado', 'cancel')" confirm="¿Está seguro? Los pedidos volverán a estado Confirmado para reasignación."/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,ready,en_ruta,completado"/>
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
-                        <button name="action_view_orders" type="object"
-                                class="oe_stat_button" icon="fa-list-ul">
+                        <button name="action_view_orders" type="object" class="oe_stat_button" icon="fa-list-ul">
                             <field name="order_count" widget="statinfo" string="Pedidos"/>
                         </button>
-                        <button name="action_send_all_to_pos" type="object"
-                                class="oe_stat_button" icon="fa-shopping-cart"
-                                invisible="state == 'cancel'">
+                        <button name="action_send_all_to_pos" type="object" class="oe_stat_button" icon="fa-shopping-cart" invisible="state == 'cancel'">
                             <div class="o_stat_info">
                                 <span class="o_stat_text">Enviar Todo</span>
                                 <span class="o_stat_text">a POS</span>
@@ -171,8 +130,7 @@
                         </button>
                     </div>
 
-                    <widget name="web_ribbon" title="Urgente" bg_color="text-bg-danger"
-                            invisible="priority != '1'"/>
+                    <widget name="web_ribbon" title="Urgente" bg_color="text-bg-danger" invisible="priority != '1'"/>
 
                     <div class="oe_title">
                         <h1>
@@ -183,12 +141,9 @@
                     <group>
                         <group string="Asignación">
                             <field name="pos_config_id"/>
-                            <field name="driver_id"
-                                   placeholder="Asignar repartidor..."/>
-                            <field name="driver_phone" readonly="1" widget="phone"
-                                   invisible="not driver_id"/>
-                            <field name="driver_mobile" readonly="1" widget="phone"
-                                   invisible="not driver_id"/>
+                            <field name="driver_id" placeholder="Asignar repartidor..."/>
+                            <field name="driver_phone" readonly="1" widget="phone" invisible="not driver_id"/>
+                            <field name="driver_mobile" readonly="1" widget="phone" invisible="not driver_id"/>
                             <field name="priority" widget="priority"/>
                         </group>
                         <group string="Control de Batch">
@@ -221,9 +176,7 @@
                                     <field name="delivery_address_street"/>
                                     <field name="amount_total" sum="Total" widget="monetary"/>
                                     <field name="priority" widget="priority"/>
-                                    <field name="state" widget="badge"
-                                           decoration-success="state == 'delivered'"
-                                           decoration-info="state == 'en_ruta'"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'delivered'" decoration-info="state == 'en_ruta'"/>
                                 </list>
                             </field>
                         </page>
@@ -239,35 +192,17 @@
 
 
     <!-- ═══════════════════════════════════════════════════════════════════
-         VISTA DE BÚSQUEDA
+         VISTA DE BÚSQUEDA (LIMPIA, SIN FILTROS)
     ═══════════════════════════════════════════════════════════════════ -->
     <record id="view_pos_delivery_route_search" model="ir.ui.view">
         <field name="name">pos.delivery.route.search</field>
         <field name="model">pos.delivery.route</field>
         <field name="arch" type="xml">
             <search string="Buscar Rutas de Delivery">
+                <!-- Solo los campos de búsqueda de texto -->
                 <field name="name" string="Ruta"/>
                 <field name="driver_id"/>
                 <field name="pos_config_id"/>
-
-                <filter string="En Preparación" name="filter_draft" domain="[('state', '=', 'draft')]"/>
-                <filter string="Listas para Despacho" name="filter_ready" domain="[('state', '=', 'ready')]"/>
-                <filter string="En Ruta" name="filter_en_ruta" domain="[('state', '=', 'en_ruta')]"/>
-                <filter string="Completadas" name="filter_completado" domain="[('state', '=', 'completado')]"/>
-                <filter string="Canceladas" name="filter_cancel" domain="[('state', '=', 'cancel')]"/>
-                <separator/>
-                <filter string="Urgentes" name="filter_urgent" domain="[('priority', '=', '1')]"/>
-                <filter string="Sin Repartidor" name="filter_no_driver" domain="[('driver_id', '=', False)]"/>
-                <filter string="Batch Abierto" name="filter_batch_open" domain="[('batch_is_open', '=', True)]"/>
-                <separator/>
-                <filter string="Hoy" name="filter_today"
-                        domain="[('timer_start', '>=', datetime.datetime.combine(context_today(), datetime.time(0,0,0)))]"/>
-
-                <group expand="0" string="Agrupar Por">
-                    <filter string="Estado" name="group_state" context="{'group_by': 'state'}"/>
-                    <filter string="Sucursal" name="group_pos" context="{'group_by': 'pos_config_id'}"/>
-                    <filter string="Repartidor" name="group_driver" context="{'group_by': 'driver_id'}"/>
-                </group>
             </search>
         </field>
     </record>
@@ -281,6 +216,7 @@
         <field name="res_model">pos.delivery.route</field>
         <field name="view_mode">kanban,list,form</field>
         <field name="search_view_id" ref="view_pos_delivery_route_search"/>
+        <!-- Contexto vacío para evitar filtros automáticos -->
         <field name="context">{}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smart_action">

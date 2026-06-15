@@ -2,6 +2,7 @@
 import json
 import logging
 import math
+import uuid
 from datetime import datetime
 
 from odoo import api, fields, models
@@ -16,13 +17,6 @@ def haversine_distance(lat1, lon1, lat2, lon2):
     """
     Calcula la distancia en kilómetros entre dos puntos GPS usando
     la fórmula de Haversine.
-
-    Args:
-        lat1, lon1: Coordenadas del punto de origen (sucursal).
-        lat2, lon2: Coordenadas del punto de destino (cliente).
-
-    Returns:
-        float: Distancia en kilómetros.
     """
     R = 6371.0  # Radio de la Tierra en kilómetros
 
@@ -44,16 +38,7 @@ def point_in_polygon(lat, lon, polygon_coords):
     """
     Verifica si un punto (lat, lon) cae dentro de un polígono.
     Algoritmo Ray-Casting.
-
-    Args:
-        lat (float): Latitud del punto.
-        lon (float): Longitud del punto.
-        polygon_coords (list): Lista de pares [[lon, lat], ...] del polígono.
-
-    Returns:
-        bool: True si el punto está dentro del polígono.
     """
-    # Convertir polygon_coords [lon, lat] a [(lat, lon)]
     poly = [(p[1], p[0]) for p in polygon_coords]
     n = len(poly)
     inside = False
@@ -123,15 +108,11 @@ class PosDeliveryOrderLine(models.Model):
         readonly=True,
     )
 
-    # ─── Computed ───────────────────────────────────────────────────────────────
-
     @api.depends('qty', 'price_unit', 'discount')
     def _compute_price_subtotal(self):
         for line in self:
             base = line.qty * line.price_unit
             line.price_subtotal = base * (1 - line.discount / 100.0)
-
-    # ─── Onchange ───────────────────────────────────────────────────────────────
 
     @api.onchange('product_id')
     def _onchange_product_id(self):
@@ -151,7 +132,6 @@ class PosDeliveryOrderLine(models.Model):
 
     @api.onchange('qty')
     def _onchange_qty(self):
-        """Recalcular precio si cambia cantidad (para pricelists por volumen)."""
         if self.product_id and self.order_id.pricelist_id:
             pricelist = self.order_id.pricelist_id
             self.price_unit = pricelist._get_product_price(
@@ -170,8 +150,6 @@ class PosDeliveryOrder(models.Model):
     _order = 'name desc'
     _rec_name = 'name'
 
-    # ─── Identity & Sequence ────────────────────────────────────────────────────
-
     name = fields.Char(
         string='Referencia',
         required=True,
@@ -186,8 +164,6 @@ class PosDeliveryOrder(models.Model):
         required=True,
         default=lambda self: self.env.company,
     )
-
-    # ─── Customer ───────────────────────────────────────────────────────────────
 
     partner_id = fields.Many2one(
         comodel_name='res.partner',
@@ -229,14 +205,11 @@ class PosDeliveryOrder(models.Model):
         help='Instrucciones especiales: piso, referencia, portón, etc.',
     )
 
-    # ─── POS & Pricing ──────────────────────────────────────────────────────────
-
     pos_config_id = fields.Many2one(
         comodel_name='pos.config',
         string='Sucursal POS Asignada',
         domain=[('delivery_enabled', '=', True)],
         tracking=True,
-        help='Asignado automáticamente por el sistema según GPS. Puede modificarse manualmente.',
     )
     pos_session_id = fields.Many2one(
         comodel_name='pos.session',
@@ -256,13 +229,10 @@ class PosDeliveryOrder(models.Model):
         copy=False,
     )
 
-    # ─── Assignment Detection Fields ────────────────────────────────────────────
-
     distance_km = fields.Float(
         string='Distancia al POS (km)',
         digits=(10, 2),
         readonly=True,
-        help='Distancia calculada entre la dirección de entrega y el POS asignado.',
     )
     assignment_method = fields.Selection(
         selection=[
@@ -275,16 +245,12 @@ class PosDeliveryOrder(models.Model):
         default='manual',
     )
 
-    # ─── Order Lines ────────────────────────────────────────────────────────────
-
     order_line_ids = fields.One2many(
         comodel_name='pos.delivery.order.line',
         inverse_name='order_id',
         string='Líneas del Pedido',
         copy=True,
     )
-
-    # ─── Totals ─────────────────────────────────────────────────────────────────
 
     amount_untaxed = fields.Float(
         string='Base Imponible',
@@ -312,16 +278,12 @@ class PosDeliveryOrder(models.Model):
         store=True,
     )
 
-    # ─── Route / Logistics ──────────────────────────────────────────────────────
-
     delivery_route_id = fields.Many2one(
         comodel_name='pos.delivery.route',
         string='Ruta Asignada',
         readonly=True,
         tracking=True,
     )
-
-    # ─── State ──────────────────────────────────────────────────────────────────
 
     state = fields.Selection(
         selection=[
@@ -339,8 +301,6 @@ class PosDeliveryOrder(models.Model):
         index=True,
     )
 
-    # ─── Dates ──────────────────────────────────────────────────────────────────
-
     date_order = fields.Datetime(
         string='Fecha del Pedido',
         default=fields.Datetime.now,
@@ -348,8 +308,6 @@ class PosDeliveryOrder(models.Model):
     )
     date_confirmed = fields.Datetime(string='Fecha de Confirmación', readonly=True)
     date_delivered = fields.Datetime(string='Fecha de Entrega', readonly=True)
-
-    # ─── Priority / Extra ────────────────────────────────────────────────────────
 
     priority = fields.Selection(
         selection=[('0', 'Normal'), ('1', 'Urgente')],
@@ -362,8 +320,6 @@ class PosDeliveryOrder(models.Model):
         default=lambda self: self.env.user,
         readonly=True,
     )
-
-    # ─── Computed Methods ────────────────────────────────────────────────────────
 
     @api.depends('pricelist_id', 'pricelist_id.currency_id', 'company_id')
     def _compute_currency_id(self):
@@ -410,7 +366,6 @@ class PosDeliveryOrder(models.Model):
     def _compute_amounts(self):
         for order in self:
             subtotal = sum(line.price_subtotal for line in order.order_line_ids)
-            # Cálculo de impuestos simplificado (suma de impuestos sobre subtotal)
             tax_total = 0.0
             for line in order.order_line_ids:
                 if line.tax_ids:
@@ -425,8 +380,6 @@ class PosDeliveryOrder(models.Model):
             order.amount_untaxed = subtotal
             order.amount_tax = tax_total
             order.amount_total = subtotal + tax_total
-
-    # ─── ORM Overrides ──────────────────────────────────────────────────────────
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -445,51 +398,31 @@ class PosDeliveryOrder(models.Model):
         default['delivery_route_id'] = False
         return super().copy(default)
 
-    # ─── Onchange Methods ────────────────────────────────────────────────────────
-
     @api.onchange('partner_id')
     def _onchange_partner_id(self):
-        """Al cambiar el cliente, proponer su dirección principal y sugerir POS."""
         if self.partner_id:
             self.delivery_address_id = self.partner_id
             self.delivery_notes = self.partner_id.delivery_notes or ''
-            # Auto-asignar POS por geolocalización
             self._auto_assign_pos()
         else:
             self.delivery_address_id = False
 
     @api.onchange('delivery_address_id')
     def _onchange_delivery_address_id(self):
-        """Al cambiar la dirección de entrega, recalcular el POS sugerido."""
         self._auto_assign_pos()
 
     @api.onchange('pos_config_id')
     def _onchange_pos_config_id(self):
-        """Al cambiar el POS manualmente, actualizar la lista de precios."""
         if self.pos_config_id and self.pos_config_id.delivery_pricelist_id:
             self.pricelist_id = self.pos_config_id.delivery_pricelist_id
         elif self.pos_config_id and self.pos_config_id.pricelist_id:
             self.pricelist_id = self.pos_config_id.pricelist_id
-        # Recalcular precios de líneas con la nueva lista de precios
         for line in self.order_line_ids:
             line._onchange_product_id()
-        # Marcar como asignación manual si el usuario lo cambió
         if self.assignment_method != 'manual':
             self.assignment_method = 'manual'
 
-    # ─── Business Logic ──────────────────────────────────────────────────────────
-
     def _auto_assign_pos(self):
-        """
-        Lógica central de asignación automática de POS.
-
-        Proceso:
-        1. Obtener coordenadas de la dirección de entrega.
-        2. Para cada POS con delivery habilitado:
-           a. Si tiene polígono definido → verificar con Ray-Casting.
-           b. Si no → verificar con radio Haversine.
-        3. Asignar el POS más cercano dentro de cobertura.
-        """
         self.ensure_one()
         addr = self.delivery_address_id or self.partner_id
         if not addr:
@@ -498,11 +431,6 @@ class PosDeliveryOrder(models.Model):
         lat = addr.partner_latitude
         lon = addr.partner_longitude
         if not lat or not lon:
-            _logger.info(
-                'POS auto-assign: dirección %s sin coordenadas GPS. '
-                'Ejecute la geolocalización primero.',
-                addr.display_name,
-            )
             return
 
         closest_pos, method, distance = self._find_closest_pos_with_details(lat, lon)
@@ -511,42 +439,20 @@ class PosDeliveryOrder(models.Model):
             self.pos_config_id = closest_pos
             self.assignment_method = method
             self.distance_km = distance or 0.0
-            # Asignar lista de precios del POS
             pricelist = (
                 closest_pos.delivery_pricelist_id
                 or closest_pos.pricelist_id
             )
             if pricelist:
                 self.pricelist_id = pricelist
-        else:
-            _logger.warning(
-                'POS auto-assign: ningún POS cubre las coordenadas (%.6f, %.6f).',
-                lat, lon,
-            )
 
     @api.model
     def _find_closest_pos(self, lat, lon):
-        """
-        Busca el POS más cercano a las coordenadas dadas.
-
-        Returns:
-            pos.config: Record del POS más cercano o False.
-        """
         pos, _, _ = self._find_closest_pos_with_details(lat, lon)
         return pos
 
     @api.model
     def _find_closest_pos_with_details(self, lat, lon):
-        """
-        Busca el POS más cercano con información de método y distancia.
-
-        Args:
-            lat (float): Latitud del punto de entrega.
-            lon (float): Longitud del punto de entrega.
-
-        Returns:
-            tuple: (pos.config | False, str method, float distance_km)
-        """
         pos_configs = self.env['pos.config'].search([
             ('delivery_enabled', '=', True),
             ('branch_latitude', '!=', 0.0),
@@ -561,7 +467,6 @@ class PosDeliveryOrder(models.Model):
             polygon_coords = pos.get_polygon_coordinates()
 
             if polygon_coords:
-                # Método 1: verificación por polígono (prioridad sobre radio)
                 if point_in_polygon(lat, lon, polygon_coords):
                     distance = haversine_distance(
                         pos.branch_latitude, pos.branch_longitude, lat, lon
@@ -571,7 +476,6 @@ class PosDeliveryOrder(models.Model):
                         best_pos = pos
                         best_method = 'polygon'
             else:
-                # Método 2: radio Haversine
                 if not pos.delivery_radius:
                     continue
                 distance = haversine_distance(
@@ -588,51 +492,30 @@ class PosDeliveryOrder(models.Model):
             best_distance if best_distance != float('inf') else 0.0,
         )
 
-    # ─── State Transitions ───────────────────────────────────────────────────────
-
     def action_confirm(self):
-        """
-        Confirma el pedido y dispara la lógica de batching de rutas.
-        """
         for order in self:
             if order.state != 'draft':
-                raise UserError(
-                    f'El pedido {order.name} no está en estado Borrador.'
-                )
+                raise UserError(f'El pedido {order.name} no está en estado Borrador.')
             if not order.order_line_ids:
-                raise UserError(
-                    f'El pedido {order.name} no tiene líneas. Agregue productos.'
-                )
+                raise UserError(f'El pedido {order.name} no tiene líneas. Agregue productos.')
             if not order.pos_config_id:
-                raise UserError(
-                    f'El pedido {order.name} no tiene un POS asignado. '
-                    'Verifique la dirección de entrega o asigne el POS manualmente.'
-                )
+                raise UserError('El pedido no tiene un POS asignado. Verifique la dirección o asigne manualmente.')
+            
             order.write({
                 'state': 'confirmed',
                 'date_confirmed': fields.Datetime.now(),
             })
             order.message_post(
-                body=f'Pedido confirmado. POS asignado: {order.pos_config_id.name}. '
-                     f'Método: {dict(order._fields["assignment_method"].selection).get(order.assignment_method)}. '
-                     f'Distancia: {order.distance_km:.2f} km.',
+                body=f'Pedido confirmado. POS asignado: {order.pos_config_id.name}.',
                 message_type='notification',
             )
-            # Disparar lógica de batching automático
             order._trigger_batch_assignment()
 
     def action_cancel(self):
         for order in self:
             if order.state in ('delivered', 'en_ruta'):
-                raise UserError(
-                    f'No se puede cancelar el pedido {order.name} en estado '
-                    f'"{order.state}".'
-                )
+                raise UserError('No se puede cancelar un pedido en ruta o entregado.')
             order.write({'state': 'cancel'})
-            order.message_post(
-                body='Pedido cancelado.',
-                message_type='notification',
-            )
 
     def action_reset_to_draft(self):
         for order in self:
@@ -645,24 +528,13 @@ class PosDeliveryOrder(models.Model):
                 'pos_order_id': False,
             })
 
-    # ─── Batching Logic ──────────────────────────────────────────────────────────
-
     def _trigger_batch_assignment(self):
-        """
-        Lógica de agrupación automática (Batching) de pedidos en rutas.
-
-        Reglas:
-        1. Buscar ruta en estado 'draft' para el mismo POS.
-        2. Si existe y tiene < max_orders pedidos Y el timer no superó wait_minutes → añadir.
-        3. Si no → crear nueva ruta.
-        """
         self.ensure_one()
         Route = self.env['pos.delivery.route']
         pos = self.pos_config_id
         max_orders = pos.max_batch_orders or 3
         wait_minutes = pos.batch_wait_minutes or 12
 
-        # Buscar ruta abierta para este POS
         existing_route = Route.search([
             ('pos_config_id', '=', pos.id),
             ('state', '=', 'draft'),
@@ -672,33 +544,21 @@ class PosDeliveryOrder(models.Model):
             current_orders = len(existing_route.order_ids)
             elapsed_minutes = 0.0
             if existing_route.timer_start:
-                delta = datetime.now() - fields.Datetime.from_string(
-                    str(existing_route.timer_start)
-                )
+                delta = datetime.now() - fields.Datetime.from_string(str(existing_route.timer_start))
                 elapsed_minutes = delta.total_seconds() / 60.0
 
             if current_orders < max_orders and elapsed_minutes < wait_minutes:
-                # Añadir a la ruta existente
-                existing_route.write({
-                    'order_ids': [(4, self.id)],
-                })
+                existing_route.write({'order_ids': [(4, self.id)]})
                 self.write({
                     'state': 'assigned',
                     'delivery_route_id': existing_route.id,
                 })
                 existing_route.message_post(
-                    body=f'Pedido {self.name} añadido al batch '
-                         f'({current_orders + 1}/{max_orders} pedidos). '
-                         f'Tiempo transcurrido: {elapsed_minutes:.1f} min.',
+                    body=f'Pedido {self.name} añadido al batch ({current_orders + 1}/{max_orders}).',
                     message_type='notification',
-                )
-                _logger.info(
-                    'Batching: pedido %s añadido a ruta %s (%d/%d pedidos).',
-                    self.name, existing_route.name, current_orders + 1, max_orders,
                 )
                 return
 
-        # Crear nueva ruta
         new_route = Route.create({
             'pos_config_id': pos.id,
             'order_ids': [(4, self.id)],
@@ -709,38 +569,15 @@ class PosDeliveryOrder(models.Model):
             'state': 'assigned',
             'delivery_route_id': new_route.id,
         })
-        new_route.message_post(
-            body=f'Ruta creada automáticamente con pedido {self.name}. '
-                 f'Esperando batch de hasta {max_orders} pedidos ({wait_minutes} min).',
-            message_type='notification',
-        )
-        _logger.info(
-            'Batching: nueva ruta %s creada para POS %s con pedido %s.',
-            new_route.name, pos.name, self.name,
-        )
-
-    # ─── Send to POS ─────────────────────────────────────────────────────────────
 
     def action_send_to_pos(self):
-        """
-        Inyecta el pedido directamente en la sesión activa del POS asignado.
-
-        Crea un pos.order en estado 'draft' con todas las líneas del pedido
-        de delivery, listo para que el cajero/cocina lo procese.
-        """
         for order in self:
             if order.state not in ('draft', 'confirmed', 'assigned'):
-                raise UserError(
-                    f'El pedido {order.name} no puede enviarse al POS en su estado actual.'
-                )
+                raise UserError('El pedido no puede enviarse al POS en su estado actual.')
             if not order.pos_config_id:
-                raise UserError(
-                    f'El pedido {order.name} no tiene POS asignado.'
-                )
+                raise UserError('El pedido no tiene POS asignado.')
             if not order.order_line_ids:
-                raise UserError(
-                    f'El pedido {order.name} no tiene productos. Agregue líneas.'
-                )
+                raise UserError('El pedido no tiene productos.')
 
             session = self.env['pos.session'].search([
                 ('config_id', '=', order.pos_config_id.id),
@@ -748,10 +585,7 @@ class PosDeliveryOrder(models.Model):
             ], limit=1)
 
             if not session:
-                raise UserError(
-                    f'No hay sesión de POS abierta para "{order.pos_config_id.name}". '
-                    'Abra la sesión antes de enviar el pedido.'
-                )
+                raise UserError(f'No hay sesión abierta para "{order.pos_config_id.name}". Abra la sesión primero.')
 
             pos_order_vals = order._prepare_pos_order_vals(session)
             pos_order = self.env['pos.order'].create(pos_order_vals)
@@ -761,47 +595,54 @@ class PosDeliveryOrder(models.Model):
                 'state': 'confirmed' if order.state == 'draft' else order.state,
             })
             order.message_post(
-                body=f'Pedido enviado al POS. Referencia POS: {pos_order.name}. '
-                     f'Sesión: {session.name}.',
+                body=f'Pedido enviado al POS. Ref: {pos_order.name}. Sesión: {session.name}.',
                 message_type='notification',
             )
 
-        return {
-            'type': 'ir.actions.client',
-            'tag': 'display_notification',
-            'params': {
-                'title': 'Pedido enviado al POS',
-                'message': f'{len(self)} pedido(s) enviado(s) exitosamente al POS.',
-                'type': 'success',
-                'sticky': False,
-            },
-        }
+        return True  # Retorna True sin notificaciones raras que rompan la UI.
 
     def _prepare_pos_order_vals(self, session):
-        """
-        Prepara el diccionario de valores para crear el pos.order.
-
-        Args:
-            session (pos.session): Sesión activa del POS.
-
-        Returns:
-            dict: Valores para crear el pos.order.
-        """
         self.ensure_one()
         pos_order_lines = []
-        for line in self.order_line_ids:
-            tax_ids_list = [(6, 0, line.product_id.taxes_id.ids)]
+        
+        # OJO AQUÍ: Sin corchetes [ ] al inicio para evitar que Odoo intente leerlo como JSON
+        global_notes = (
+            f" --- DIRECCIÓN: {self.delivery_address_street} | "
+            f"NOTAS: {self.delivery_notes or 'Ninguna'} ---"
+        )
+        
+        for index, line in enumerate(self.order_line_ids):
+            tax_ids_list = [(6, 0, line.product_id.taxes_id.ids)] if line.product_id.taxes_id else []
+            
+            taxes = line.tax_ids.compute_all(
+                line.price_unit * (1 - (line.discount or 0.0) / 100.0),
+                currency=self.pricelist_id.currency_id or self.env.company.currency_id,
+                quantity=line.qty,
+                product=line.product_id,
+                partner=self.partner_id,
+            )
+            
+            product_note = line.note or ''
+            if index == 0:
+                product_note += global_notes
+                
             pos_line_vals = {
+                'uuid': str(uuid.uuid4()), # Código único requerido por el POS
+                'name': f"{self.name} - {line.product_id.name}",
                 'product_id': line.product_id.id,
                 'qty': line.qty,
                 'price_unit': line.price_unit,
                 'discount': line.discount,
                 'tax_ids': tax_ids_list,
-                'note': line.note or '',
+                'price_subtotal': taxes['total_excluded'],
+                'price_subtotal_incl': taxes['total_included'],
+                'customer_note': product_note,
+                'full_product_name': f"{line.product_id.name}\n{product_note}",
             }
             pos_order_lines.append((0, 0, pos_line_vals))
 
         return {
+            'uuid': str(uuid.uuid4()), # Código único requerido por el POS
             'session_id': session.id,
             'partner_id': self.partner_id.id,
             'pricelist_id': (
@@ -814,14 +655,7 @@ class PosDeliveryOrder(models.Model):
             'amount_paid': 0.0,
             'amount_return': 0.0,
             'state': 'draft',
-            'note': (
-                f'DELIVERY | Pedido: {self.name} | '
-                f'Dir: {self.delivery_address_street} | '
-                f'Notas: {self.delivery_notes or "—"}'
-            ),
         }
-
-    # ─── Smart Buttons ────────────────────────────────────────────────────────────
 
     def action_view_pos_order(self):
         self.ensure_one()
