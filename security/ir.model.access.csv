@@ -1,0 +1,13 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+
+access_pos_delivery_order_agent,pos.delivery.order.agent,model_pos_delivery_order,group_pos_delivery_agent,1,1,1,0
+access_pos_delivery_order_dispatcher,pos.delivery.order.dispatcher,model_pos_delivery_order,group_pos_delivery_dispatcher,1,1,1,0
+access_pos_delivery_order_manager,pos.delivery.order.manager,model_pos_delivery_order,group_pos_delivery_manager,1,1,1,1
+
+access_pos_delivery_order_line_agent,pos.delivery.order.line.agent,model_pos_delivery_order_line,group_pos_delivery_agent,1,1,1,1
+access_pos_delivery_order_line_dispatcher,pos.delivery.order.line.dispatcher,model_pos_delivery_order_line,group_pos_delivery_dispatcher,1,1,1,1
+access_pos_delivery_order_line_manager,pos.delivery.order.line.manager,model_pos_delivery_order_line,group_pos_delivery_manager,1,1,1,1
+
+access_pos_delivery_route_agent,pos.delivery.route.agent,model_pos_delivery_route,group_pos_delivery_agent,1,0,0,0
+access_pos_delivery_route_dispatcher,pos.delivery.route.dispatcher,model_pos_delivery_route,group_pos_delivery_dispatcher,1,1,1,0
+access_pos_delivery_route_manager,pos.delivery.route.manager,model_pos_delivery_route,group_pos_delivery_manager,1,1,1,1

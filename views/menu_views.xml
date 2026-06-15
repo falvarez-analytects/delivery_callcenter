@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         ACCIÓN AUXILIAR: CONFIGURACIÓN DE SUCURSALES (pos.config)
+         Reutiliza el formulario de pos.config (ya extendido con la pestaña
+         "Delivery y Logística") para que el administrador configure el
+         radio / polígono / lista de precios / batching de cada sucursal.
+    ═══════════════════════════════════════════════════════════════════ -->
+    <record id="action_pos_delivery_branch_config" model="ir.actions.act_window">
+        <field name="name">Configuración de Sucursales</field>
+        <field name="res_model">pos.config</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smart_action">
+                Configure las sucursales habilitadas para delivery
+            </p>
+            <p>
+                En la pestaña "Delivery y Logística" de cada punto de venta
+                puede definir su ubicación GPS, radio de cobertura o polígono
+                de zona, lista de precios de delivery y parámetros de batching
+                (máximo de pedidos por ruta y tiempo de espera).
+            </p>
+        </field>
+    </record>
+
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         MENÚ RAÍZ
+    ═══════════════════════════════════════════════════════════════════ -->
+    <menuitem id="menu_pos_delivery_root"
+              name="Delivery Call Center"
+              sequence="25"/>
+
+    <!-- Pedidos (Call Center) -->
+    <menuitem id="menu_pos_delivery_orders"
+              name="Pedidos"
+              parent="menu_pos_delivery_root"
+              action="action_pos_delivery_order"
+              sequence="10"
+              groups="group_pos_delivery_agent"/>
+
+    <!-- Control de Rutas (Despachador) -->
+    <menuitem id="menu_pos_delivery_routes"
+              name="Control de Rutas"
+              parent="menu_pos_delivery_root"
+              action="action_pos_delivery_route"
+              sequence="20"
+              groups="group_pos_delivery_dispatcher"/>
+
+    <!-- Configuración -->
+    <menuitem id="menu_pos_delivery_config_root"
+              name="Configuración"
+              parent="menu_pos_delivery_root"
+              sequence="90"
+              groups="group_pos_delivery_manager"/>
+
+    <menuitem id="menu_pos_delivery_config_branches"
+              name="Configuración de Sucursales"
+              parent="menu_pos_delivery_config_root"
+              action="action_pos_delivery_branch_config"
+              sequence="10"
+              groups="group_pos_delivery_manager"/>
+
+</odoo>

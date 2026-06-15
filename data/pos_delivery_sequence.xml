@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+
+    <record id="seq_pos_delivery_order" model="ir.sequence">
+        <field name="name">Pedido de Delivery (Call Center)</field>
+        <field name="code">pos.delivery.order</field>
+        <field name="prefix">PED/%(year)s/</field>
+        <field name="padding">5</field>
+        <field name="number_increment">1</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="seq_pos_delivery_route" model="ir.sequence">
+        <field name="name">Ruta de Delivery</field>
+        <field name="code">pos.delivery.route</field>
+        <field name="prefix">RUT/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="number_increment">1</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+</odoo>

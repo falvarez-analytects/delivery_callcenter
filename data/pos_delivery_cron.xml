@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+
+    <!-- Cierra automáticamente los batches cuyo timer (12 min por defecto) expiró -->
+    <record id="ir_cron_pos_delivery_auto_close_batches" model="ir.cron">
+        <field name="name">Delivery: Cerrar Batches por Tiempo (Timer)</field>
+        <field name="model_id" ref="model_pos_delivery_route"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_auto_close_batches()</field>
+        <field name="interval_number">5</field>
+        <field name="interval_type">minutes</field>
+        <field name="active">True</field>
+    </record>
+
+    <!-- Verifica rutas que alcanzaron el máximo de pedidos y las marca listas -->
+    <record id="ir_cron_pos_delivery_check_full_batches" model="ir.cron">
+        <field name="name">Delivery: Verificar Batches Completos (Max Pedidos)</field>
+        <field name="model_id" ref="model_pos_delivery_route"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_check_full_batches()</field>
+        <field name="interval_number">2</field>
+        <field name="interval_type">minutes</field>
+        <field name="active">True</field>
+    </record>
+
+</odoo>

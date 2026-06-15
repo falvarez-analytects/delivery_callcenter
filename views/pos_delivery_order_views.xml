@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         FORMULARIO - INTERFAZ DE CALL CENTER
+         Panel izquierdo: cliente, dirección, POS sugerido, logística.
+         Panel derecho: líneas de pedido (productos POS) y totales.
+    ═══════════════════════════════════════════════════════════════════ -->
+    <record id="view_pos_delivery_order_form" model="ir.ui.view">
+        <field name="name">pos.delivery.order.form</field>
+        <field name="model">pos.delivery.order</field>
+        <field name="arch" type="xml">
+            <form string="Pedido de Delivery">
+                <header>
+                    <button name="action_confirm" type="object" string="Confirmar y Asignar Ruta" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_send_to_pos" type="object" string="Enviar a POS" class="btn-primary" invisible="state in ('cancel', 'delivered') or pos_order_id"/>
+                    <button name="action_cancel" type="object" string="Cancelar" invisible="state in ('cancel', 'delivered')" confirm="¿Está seguro de cancelar este pedido?"/>
+                    <button name="action_reset_to_draft" type="object" string="Volver a Borrador" invisible="state != 'cancel'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,assigned,en_ruta,delivered"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_pos_order" type="object" class="oe_stat_button" icon="fa-shopping-cart" invisible="not pos_order_id">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Orden POS</span>
+                            </div>
+                        </button>
+                        <button name="action_view_delivery_route" type="object" class="oe_stat_button" icon="fa-truck" invisible="not delivery_route_id">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Ver Ruta</span>
+                            </div>
+                        </button>
+                    </div>
+
+                    <widget name="web_ribbon" title="Urgente" bg_color="text-bg-danger" invisible="priority != '1'"/>
+                    <widget name="web_ribbon" title="Cancelado" bg_color="text-bg-danger" invisible="state != 'cancel'"/>
+
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+
+                    <div class="row o_delivery_callcenter_layout">
+
+                        <!-- ═══════════ PANEL IZQUIERDO ═══════════ -->
+                        <div class="col-12 col-lg-5 o_delivery_left_panel">
+
+                            <group string="Datos del Cliente">
+                                <field name="partner_id" options="{'no_create_edit': False}" context="{'res_partner_search_mode': 'customer'}"/>
+                                <field name="partner_phone" widget="phone"/>
+                                <field name="agent_id" readonly="1"/>
+                                <field name="priority" widget="priority"/>
+                            </group>
+
+                            <group string="Dirección de Entrega">
+                                <field name="delivery_address_id" domain="[('id', 'child_of', partner_id)]" context="{'default_parent_id': partner_id, 'default_type': 'delivery'}" options="{'no_create_edit': False}"/>
+                                <field name="delivery_address_street" readonly="1" string="Dirección Completa"/>
+                                <label for="delivery_latitude" string="Coordenadas GPS"/>
+                                <div class="o_row">
+                                    <field name="delivery_latitude" readonly="1"/>
+                                    <span> / </span>
+                                    <field name="delivery_longitude" readonly="1"/>
+                                </div>
+                                <field name="delivery_notes" placeholder="Piso, referencia, código de acceso..."/>
+                            </group>
+
+                            <group string="Sucursal Asignada (POS)" name="pos_assignment">
+                                <field name="pos_config_id"/>
+                                <field name="assignment_method" readonly="1" widget="badge" decoration-success="assignment_method != 'manual'" decoration-warning="assignment_method == 'manual'"/>
+                                <field name="distance_km" readonly="1" invisible="assignment_method == 'manual'" string="Distancia (km)"/>
+                                <field name="pos_session_id" readonly="1" string="Sesión POS Activa"/>
+                                <field name="pricelist_id" options="{'no_create': True}"/>
+                            </group>
+
+                            <group string="Logística" name="logistics">
+                                <field name="delivery_route_id" readonly="1"/>
+                                <field name="date_order"/>
+                                <field name="date_confirmed" readonly="1" invisible="not date_confirmed"/>
+                                <field name="date_delivered" readonly="1" invisible="not date_delivered"/>
+                            </group>
+                        </div>
+
+                        <!-- ═══════════ PANEL DERECHO ═══════════ -->
+                        <div class="col-12 col-lg-7 o_delivery_right_panel">
+
+                            <group string="Productos del Pedido (Disponibles en POS)">
+                                <field name="order_line_ids" nolabel="1">
+                                    <list editable="bottom">
+                                        <field name="sequence" widget="handle"/>
+                                        <field name="product_id" domain="[('available_in_pos', '=', True), ('sale_ok', '=', True)]" context="{'default_available_in_pos': True}" placeholder="Buscar producto..."/>
+                                        <field name="product_uom_id" groups="uom.group_uom" optional="hide"/>
+                                        <field name="qty" string="Cant."/>
+                                        <field name="price_unit" string="P. Unit."/>
+                                        <field name="discount" widget="percentage" string="Desc. %" optional="show"/>
+                                        <field name="note" string="Nota" optional="show" placeholder="Ej: sin cebolla, extra queso..."/>
+                                        <field name="price_subtotal" string="Subtotal" sum="Total"/>
+                                    </list>
+                                </field>
+                            </group>
+
+                            <group class="oe_subtotal_footer oe_right" name="totals">
+                                <field name="amount_untaxed" widget="monetary"/>
+                                <field name="amount_tax" widget="monetary"/>
+                                <field name="amount_total" widget="monetary" class="oe_subtotal_footer_separator"/>
+                            </group>
+                            <div class="oe_clear"/>
+                        </div>
+                    </div>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         VISTA DE LISTA
+    ═══════════════════════════════════════════════════════════════════ -->
+    <record id="view_pos_delivery_order_list" model="ir.ui.view">
+        <field name="name">pos.delivery.order.list</field>
+        <field name="model">pos.delivery.order</field>
+        <field name="arch" type="xml">
+            <list string="Pedidos de Delivery" decoration-danger="state == 'cancel'" decoration-success="state == 'delivered'" decoration-info="state == 'en_ruta'" decoration-bf="priority == '1'">
+                <field name="name"/>
+                <field name="date_order"/>
+                <field name="partner_id"/>
+                <field name="delivery_address_street" optional="show"/>
+                <field name="pos_config_id"/>
+                <field name="assignment_method" optional="hide" widget="badge"/>
+                <field name="delivery_route_id" optional="show"/>
+                <field name="amount_total" sum="Total" widget="monetary"/>
+                <field name="priority" widget="priority"/>
+                <field name="state" widget="badge" decoration-success="state == 'delivered'" decoration-info="state == 'en_ruta'" decoration-warning="state in ('confirmed', 'assigned')" decoration-danger="state == 'cancel'"/>
+            </list>
+        </field>
+    </record>
+
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         VISTA DE BÚSQUEDA
+    ═══════════════════════════════════════════════════════════════════ -->
+    <record id="view_pos_delivery_order_search" model="ir.ui.view">
+        <field name="name">pos.delivery.order.search</field>
+        <field name="model">pos.delivery.order</field>
+        <field name="arch" type="xml">
+            <search string="Buscar Pedidos de Delivery">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="pos_config_id"/>
+                <field name="delivery_route_id"/>
+                <separator/>
+                
+                <!-- Filtro para el contexto por defecto de "Hoy" -->
+                <filter name="filter_today" string="Hoy" domain="[('date_order', '&gt;=', datetime.datetime.now().strftime('%Y-%m-%d 00:00:00')), ('date_order', '&lt;=', datetime.datetime.now().strftime('%Y-%m-%d 23:59:59'))]"/>
+                <separator/>
+
+                <filter name="state_draft" string="Borrador" domain="[('state','=','draft')]"/>
+                <filter name="state_confirmed" string="Confirmados" domain="[('state','=','confirmed')]"/>
+                <filter name="state_assigned" string="Asignados a Ruta" domain="[('state','=','assigned')]"/>
+                <filter name="state_en_ruta" string="En Camino" domain="[('state','=','en_ruta')]"/>
+                <filter name="state_delivered" string="Entregados" domain="[('state','=','delivered')]"/>
+                <filter name="state_cancel" string="Cancelados" domain="[('state','=','cancel')]"/>
+                <separator/>
+                
+                <filter name="priority_urgent" string="Urgentes" domain="[('priority','=','1')]"/>
+                <filter name="no_route" string="Sin Ruta Asignada" domain="[('delivery_route_id','=',False)]"/>
+                <separator/>
+                
+                <filter name="my_orders" string="Mis Pedidos" domain="[('agent_id','=',uid)]"/>
+                <separator/>
+                
+                <group expand="0" string="Agrupar Por">
+                    <filter name="group_by_state" string="Estado" context="{'group_by':'state'}"/>
+                    <filter name="group_by_pos" string="Sucursal POS" context="{'group_by':'pos_config_id'}"/>
+                    <filter name="group_by_route" string="Ruta" context="{'group_by':'delivery_route_id'}"/>
+                    <filter name="group_by_partner" string="Cliente" context="{'group_by':'partner_id'}"/>
+                    <filter name="group_by_agent" string="Agente" context="{'group_by':'agent_id'}"/>
+                    <filter name="group_by_date" string="Fecha" context="{'group_by':'date_order:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         ACCIÓN VENTANA
+    ═══════════════════════════════════════════════════════════════════ -->
+    <record id="action_pos_delivery_order" model="ir.actions.act_window">
+        <field name="name">Pedidos de Delivery</field>
+        <field name="res_model">pos.delivery.order</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_pos_delivery_order_search"/>
+        <field name="context">{'search_default_filter_today': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smart_action">
+                Crear un nuevo pedido de Delivery desde el Call Center
+            </p>
+            <p>
+                Seleccione el cliente y su dirección de entrega: el sistema
+                sugerirá automáticamente la sucursal POS más cercana y su
+                lista de precios correspondiente.
+            </p>
+        </field>
+    </record>
+
+</odoo>

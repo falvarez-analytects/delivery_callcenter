@@ -1,0 +1,74 @@
+/* ═══════════════════════════════════════════════════════════════════
+   Delivery POS Call Center & Logistics
+   Estilos para el formulario de Call Center y el Kanban del Despachador
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ─── Layout del formulario de pedido (Call Center) ─────────────────── */
+
+.o_delivery_callcenter_layout {
+    margin-top: 8px;
+}
+
+.o_delivery_left_panel {
+    border-right: 1px solid var(--border-color, #dee2e6);
+    padding-right: 24px;
+}
+
+.o_delivery_right_panel {
+    padding-left: 24px;
+}
+
+@media (max-width: 991px) {
+    .o_delivery_left_panel {
+        border-right: none;
+        border-bottom: 1px solid var(--border-color, #dee2e6);
+        padding-right: 0;
+        padding-bottom: 16px;
+        margin-bottom: 16px;
+    }
+    .o_delivery_right_panel {
+        padding-left: 0;
+    }
+}
+
+.o_delivery_left_panel .o_row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* ─── Kanban de Rutas (Despachador) ──────────────────────────────────── */
+
+.o_delivery_route_kanban .o_kanban_record {
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.o_delivery_route_card.border-danger {
+    border-left: 4px solid var(--danger, #d9534f) !important;
+}
+
+.o_delivery_route_kanban .o_kanban_card_header {
+    font-size: 1.05em;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    padding-bottom: 6px;
+}
+
+.o_delivery_route_kanban .o_kanban_card_body i.fa {
+    width: 18px;
+    text-align: center;
+    color: var(--o-brand-primary, #714B67);
+}
+
+.o_delivery_route_kanban .o_kanban_card_manage_pane {
+    margin-top: 4px;
+}
+
+.o_delivery_route_kanban .o_kanban_card_footer {
+    border-top: 1px solid rgba(0, 0, 0, 0.06);
+    padding-top: 8px;
+}
+
+.o_delivery_route_kanban .badge.text-bg-warning {
+    font-size: 0.75em;
+}

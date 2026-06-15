@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         EXTENSIÓN DEL FORMULARIO DE CONFIGURACIÓN POS
+         Agrega la pestaña "Delivery y Logística" para definir radio,
+         polígono de zona, lista de precios y parámetros de batching.
+    ═══════════════════════════════════════════════════════════════════ -->
+    <record id="view_pos_config_form_delivery_inherit" model="ir.ui.view">
+        <field name="name">pos.config.form.delivery.inherit</field>
+        <field name="model">pos.config</field>
+        <field name="inherit_id" ref="point_of_sale.pos_config_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Delivery y Logística" name="delivery_logistics">
+                    <group>
+                        <group string="Activación">
+                            <field name="delivery_enabled"/>
+                        </group>
+                    </group>
+                    <group invisible="not delivery_enabled">
+                        <group string="Precios y Catálogo">
+                            <field name="delivery_pricelist_id" options="{'no_create': True}" placeholder="Usar lista de precios general del POS"/>
+                        </group>
+                        <group string="Parámetros de Batching">
+                            <field name="max_batch_orders"/>
+                            <field name="batch_wait_minutes"/>
+                        </group>
+                    </group>
+                    <group invisible="not delivery_enabled">
+                        <group string="Ubicación GPS de la Sucursal">
+                            <field name="branch_latitude"/>
+                            <field name="branch_longitude"/>
+                            <field name="delivery_radius" placeholder="Radio en kilómetros (ignorado si se define un polígono)"/>
+                        </group>
+                    </group>
+                    <group string="Zona de Entrega - Polígono GeoJSON (Opcional)" invisible="not delivery_enabled">
+                        <field name="delivery_zone_polygon" nolabel="1" placeholder='[[lon1,lat1],[lon2,lat2],[lon3,lat3],[lon4,lat4]]'/>
+                        <div class="text-muted" colspan="2">
+                            <p>
+                                Defina un polígono de cobertura como lista de pares
+                                <strong>[longitud, latitud]</strong> en formato JSON.
+                                Si se define, este polígono tiene <strong>prioridad</strong>
+                                sobre el radio de entrega para determinar si una
+                                dirección está dentro de la zona de cobertura de
+                                esta sucursal.
+                            </p>
+                        </div>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>
